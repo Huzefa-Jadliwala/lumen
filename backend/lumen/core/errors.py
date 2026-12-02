@@ -66,6 +66,7 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(LumenError)
     async def lumen_error(_: Request, exc: LumenError) -> JSONResponse:
+        """Our own errors (404, 422, 413 ...) become JSON with their status code and message."""
         return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
     @app.exception_handler(openai.APIError)

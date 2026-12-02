@@ -26,6 +26,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app() -> FastAPI:
+    """Build the FastAPI app: logging, Swagger at /api/docs, error handlers and all routes under /api.
+    The lifespan runs the database migrations at startup."""
     setup_logging(settings.log_level)
     app = FastAPI(
         lifespan=lifespan,
@@ -47,6 +49,7 @@ def create_app() -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def index() -> RedirectResponse:
+        """Opening the API's root URL leads to Swagger."""
         return RedirectResponse(f"{API_PREFIX}/docs")
 
     return app

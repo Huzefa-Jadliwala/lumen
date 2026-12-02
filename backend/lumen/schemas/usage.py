@@ -13,4 +13,5 @@ class TokenTotals(BaseModel):
     @computed_field
     @property
     def total_tokens(self) -> int:
+        """Input plus output tokens."""
         return self.input_tokens + self.output_tokens

@@ -32,14 +32,17 @@ class Chunk(BaseModel):
 
     @property
     def text(self) -> str:
+        """All pages as one text, with page markers."""
         return pages_text(self.pages)
 
     @property
     def first_page(self) -> int:
+        """Number of the first page in this document or chunk."""
         return self.pages[0].number
 
     @property
     def last_page(self) -> int:
+        """Number of the last page in this document or chunk."""
         return self.pages[-1].number
 
 
@@ -62,6 +65,7 @@ class SourceDocument(BaseModel):
 
     @property
     def ocr_pages(self) -> int:
+        """How many pages were read by OCR."""
         return sum(p.ocr for p in self.pages)
 
 

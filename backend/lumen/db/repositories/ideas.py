@@ -43,4 +43,5 @@ class IdeaRepository:
 
 
 def _idea(row: ArticleIdeaModel) -> ArticleIdea:
+    """An article_ideas row back into an ArticleIdea schema."""
     return ArticleIdea(id=row.id, title=row.title, why=row.why, fact_ids=row.fact_ids)

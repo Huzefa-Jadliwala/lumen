@@ -153,6 +153,7 @@ class ArticleSummary(BaseModel):
 
     @classmethod
     def of(cls, article: ArticleResponse) -> "ArticleSummary":
+        """The short version for the History list."""
         return cls(
             article_id=article.article_id,
             context_id=article.context_id,

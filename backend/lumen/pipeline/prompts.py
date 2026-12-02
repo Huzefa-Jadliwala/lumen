@@ -44,6 +44,7 @@ def facts_block(sender: FactSheet, receiver: FactSheet) -> str:
     """Both fact sheets as numbered lines ("S1: ..."): the only material the writer, checker and ideas see."""
 
     def lines(sheet: FactSheet) -> str:
+        """One line per fact: "S1: statement"."""
         return "\n".join(f"{f.id}: {f.statement}" for f in sheet.facts)
 
     return f"SENDER: {sender.company_name}\n{lines(sender)}\n\nRECEIVER: {receiver.company_name}\n{lines(receiver)}"
@@ -64,6 +65,7 @@ Rules:
 
 
 def ideas_user(facts: str, count: int, existing: list[str]) -> str:
+    """The ideas request: how many angles, the titles already suggested (not to repeat), and the facts."""
     avoid = "\n".join(f"- {t}" for t in existing) or "(none)"
     return f"Suggest {count} angles.\n\nAlready suggested (do not repeat):\n{avoid}\n\n{facts}"
 
@@ -80,6 +82,8 @@ Rules:
 
 
 def select_user(facts: str, prompt: str, target: int, min_per_company: int) -> str:
+    """The fact selection request (above 40 facts): pick about `target` facts for the angle, with a
+    minimum from each company."""
     return (
         f"Pick about {target} facts, at least {min_per_company} from the SENDER and {min_per_company} from the RECEIVER.\n\n"
         f"ANGLE OF THE ARTICLE (from the agency editor): {prompt}\n\n{facts}"
@@ -108,6 +112,7 @@ Hard rules:
 
 
 def writer_user(facts_text: str, prompt: str) -> str:
+    """The writer's request: only the numbered facts and the editor's angle, never the PDF text."""
     return f"FACTS:\n{facts_text}\n\nANGLE OF THE ARTICLE (from the agency editor): {prompt}"
 
 
@@ -168,6 +173,7 @@ Be strict: a plausible but unlisted detail is unsupported. Explain briefly in `r
 
 
 def checker_user(facts_text: str, article: Article) -> str:
+    """The fact checker's request: the facts and the whole draft article as JSON."""
     return f"FACTS:\n{facts_text}\n\nARTICLE:\n{article.model_dump_json(indent=2)}"
 
 
@@ -178,6 +184,7 @@ just an invitation or a question. Copy each sentence exactly and explain briefly
 
 
 def recheck_user(facts_text: str, disputes: list[Dispute]) -> str:
+    """The recheck request: only the disputed sentences, each with why it was disputed."""
     lines = "\n".join(f'- ({d.sentence.field}) "{d.sentence.text}"  [why: {d.why}]' for d in disputes)
     return f"FACTS:\n{facts_text}\n\nSENTENCES TO RECHECK:\n{lines}"
 

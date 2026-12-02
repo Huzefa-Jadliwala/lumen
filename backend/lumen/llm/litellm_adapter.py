@@ -49,6 +49,8 @@ class LiteLLMClient:
         self.model, self.api_base = route(model, base_url)
 
     def structured(self, *, system: str, user: str, schema: type[T], step: str) -> T:
+        """Ask the model for JSON that fits a Pydantic schema (facts, ideas, article, verdicts) and return it
+        as that schema. Low temperature for stable answers; retries on overload; tokens and time are logged per step."""
         started = time.perf_counter()
         response = self._complete(
             messages=text_messages(system, user),
@@ -65,6 +67,8 @@ class LiteLLMClient:
             raise no_parsable_output(step, content[:200]) from exc
 
     def read_image(self, *, prompt: str, image: bytes, media_type: str, step: str) -> str:
+        """OCR: send one page image with the prompt and return the text the model reads from it. Fails fast:
+        a page that times out becomes a ProviderError, so the caller reports it as unreadable instead of failing the upload."""
         started = time.perf_counter()
         try:
             response = self._complete(
@@ -81,6 +85,8 @@ class LiteLLMClient:
     def _complete(self, **kwargs: Any) -> litellm.ModelResponse:
         # drop_params: leave out settings a provider does not support (e.g. temperature on some Gemini models)
         # instead of failing; that is how one call style works across providers.
+        """The one place that calls LiteLLM. The model name's prefix (gemini/, vertex_ai/, openai/ ...) picks
+        the provider, so changing provider is a .env change."""
         return litellm.completion(model=self.model, api_key=self.api_key, api_base=self.api_base, drop_params=True, **kwargs)
 
 

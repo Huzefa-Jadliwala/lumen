@@ -23,6 +23,7 @@ def build_fact_sheet(llm: LLM, role: Role, chunks: list[Chunk]) -> FactSheet:
         return _extract(llm, role, prefix, chunks[0], step=f"facts_{role}")
 
     def read_chunk(numbered: tuple[int, Chunk]) -> FactSheet:
+        """Extract the facts of one chunk; the chunks run at the same time."""
         number, chunk = numbered
         return _extract(llm, role, prefix, chunk, step=f"facts_{role}_chunk{number}", part=(number, len(chunks)))
 

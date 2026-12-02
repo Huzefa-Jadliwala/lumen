@@ -28,6 +28,8 @@ class ContextRepository:
         self.db.flush()
 
     def _document(self, doc: SourceDocument, sheet: FactSheet, created_at: datetime) -> DocumentModel:
+        """The existing row if this document was saved before (reused file), else a new one. So a reused PDF
+        is stored once and shared by every pair that uses it."""
         return self.db.get(DocumentModel, doc.id) or _document_row(doc, sheet, created_at)
 
     def find_document(self, role: str, sha256: str) -> tuple[SourceDocument, FactSheet] | None:
@@ -55,6 +57,8 @@ class ContextRepository:
         return self.get(context_id) if context_id else None
 
     def get(self, context_id: str) -> Context | None:
+        """One context with both documents and their facts, loaded in a few queries (no query per fact),
+        or None if the id does not exist."""
         row = self.db.get(
             ContextModel,
             context_id,
@@ -80,6 +84,7 @@ class ContextRepository:
         return _source_document(row) if row else None
 
     def count_articles(self, context_id: str) -> int:
+        """How many articles were written from this context (shown on the pair cards)."""
         return self.db.scalar(select(func.count(ArticleModel.id)).where(ArticleModel.context_id == context_id)) or 0
 
     def list_summaries(self) -> list[ContextSummary]:
@@ -104,6 +109,7 @@ class ContextRepository:
 
 
 def _document_row(doc: SourceDocument, sheet: FactSheet, created_at: datetime) -> DocumentModel:
+    """A new documents row with its facts, from the pipeline's document and fact sheet."""
     return DocumentModel(
         id=doc.id,
         role=doc.role,
@@ -126,6 +132,7 @@ def _document_row(doc: SourceDocument, sheet: FactSheet, created_at: datetime) -
 
 
 def _source_document(row: DocumentModel) -> SourceDocument:
+    """A documents row back into the pipeline's SourceDocument (pages, chunks, stored file keys)."""
     return SourceDocument(
         id=row.id,
         role=row.role,
@@ -140,6 +147,7 @@ def _source_document(row: DocumentModel) -> SourceDocument:
 
 
 def _fact_sheet(row: DocumentModel) -> FactSheet:
+    """The facts rows of a document back into a FactSheet, keeping the S1/R1 labels the articles cite."""
     return FactSheet(
         company_name=row.company_name,
         facts=[Fact(id=f.label, statement=f.statement, quote=f.quote, page=f.page) for f in row.facts],

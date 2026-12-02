@@ -23,14 +23,17 @@ class Lengths:
 
     @property
     def body(self) -> int:
+        """Total words of the body paragraphs."""
         return sum(self.paragraphs)
 
 
 def count_words(text: str) -> int:
+    """Count words like a word processor: "AI-driven" and "DHL's" are one word each."""
     return len(WORD_RE.findall(text))
 
 
 def measure(article: Article) -> Lengths:
+    """Word counts of every part of the article."""
     return Lengths(
         headline=count_words(article.headline),
         lead=count_words(article.lead),
@@ -40,6 +43,8 @@ def measure(article: Article) -> Lengths:
 
 
 def check_template(article: Article) -> list[RuleCheck]:
+    """Check the agency template in code, not by the model: headline, lead, 3 body paragraphs and their
+    total, call to action. One RuleCheck per rule, with the measured count."""
     t, n = TEMPLATE, measure(article)
     return [
         RuleCheck(
@@ -63,6 +68,7 @@ def check_template(article: Article) -> list[RuleCheck]:
 
 
 def failed_rules(checks: list[RuleCheck]) -> list[RuleCheck]:
+    """Only the rules that failed (what the repair step has to fix)."""
     return [c for c in checks if not c.ok]
 
 

@@ -17,6 +17,7 @@ from ..config import settings
 
 
 def is_sqlite(url: str) -> bool:
+    """True for a SQLite DATABASE_URL (needs a few extra settings), False for Postgres."""
     return make_url(url).get_backend_name() == "sqlite"
 
 
@@ -30,6 +31,7 @@ def create_db_engine(url: str) -> Engine:
 
     @event.listens_for(engine, "connect")
     def _sqlite_pragmas(connection: DBAPIConnection, _record: ConnectionPoolEntry) -> None:
+        """Run on every new SQLite connection: turn on foreign keys and WAL mode."""
         cursor = connection.cursor()
         cursor.execute("PRAGMA foreign_keys = ON")  # SQLite ignores foreign keys unless asked
         cursor.execute("PRAGMA journal_mode = WAL")  # readers do not wait for the writer

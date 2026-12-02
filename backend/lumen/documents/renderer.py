@@ -51,6 +51,7 @@ def _factual_claims(article: ArticleResponse) -> list[ClaimCheck]:
 
 
 def _styles() -> dict[str, ParagraphStyle]:
+    """The fonts, sizes and colours of every text block in the PDF, in one place."""
     base = ParagraphStyle("base", fontName="Helvetica", fontSize=11, leading=17, textColor=INK)
     return {
         "headline": ParagraphStyle("headline", base, fontName="Helvetica-Bold", fontSize=27, leading=32, spaceAfter=14),
@@ -96,6 +97,8 @@ def render_article_pdf(article: ArticleResponse, context: Context | None = None)
 
 
 def _newsletter(article: ArticleResponse, s: dict[str, ParagraphStyle], width: float) -> list[Flowable]:
+    """Page 1, the part for the client: headline, lead, the 3 body paragraphs and the call to action.
+    Nothing internal (no fact ids, no verdicts)."""
     a = article.article
     # The lead sits next to an orange rule, like a pull quote.
     lead = Table([[Paragraph(escape(a.lead), s["lead"])]], colWidths=[width])
@@ -199,6 +202,7 @@ class _Mark(Flowable):
         self.width = self.height = 9 * mm
 
     def draw(self) -> None:
+        """Draw the verdict icon: a green circle with a tick (passed) or a red one with a cross."""
         c, r = self.canv, self.width / 2
         c.setFillColor(OK if self.ok else BAD)
         c.circle(r, r, r, stroke=0, fill=1)
@@ -252,6 +256,7 @@ class _Pages:
 
     @classmethod
     def of(cls, article: ArticleResponse) -> "_Pages":
+        """The header details every page needs (companies, date, passed), taken from the article."""
         return cls(
             sender=article.sender_company,
             receiver=article.receiver_company,
@@ -284,6 +289,7 @@ class _Pages:
         c.restoreState()
 
     def _band(self, c: Canvas, title: str, subtitle: str) -> None:
+        """The orange band at the top of a page: title, subtitle and the date on the right."""
         c.setFillColor(BRAND)
         c.rect(0, PAGE_H - BAND_H, PAGE_W, BAND_H, stroke=0, fill=1)
         y = PAGE_H - BAND_H / 2 - 3.5
@@ -297,6 +303,7 @@ class _Pages:
     @staticmethod
     def _watermark(c: Canvas) -> None:
         # Big and diagonal across the whole page, light enough to keep the text readable.
+        """The diagonal "DRAFT - NEEDS EDITOR REVIEW" across the page, for articles that did not pass."""
         c.setFillColor(BAD)
         c.setFillAlpha(0.11)
         c.translate(PAGE_W / 2, PAGE_H / 2)

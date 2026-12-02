@@ -14,6 +14,8 @@ class ArticleRepository:
         self.db = db
 
     def add(self, article: ArticleResponse) -> None:
+        """Save a finished article. The whole response is stored as JSON, so reading it back gives exactly what
+        the user saw."""
         self.db.add(
             ArticleModel(
                 id=article.article_id,
@@ -25,6 +27,7 @@ class ArticleRepository:
         self.db.flush()
 
     def get(self, article_id: str) -> ArticleResponse | None:
+        """The saved article, or None if the id does not exist."""
         row = self.db.get(ArticleModel, article_id)
         return ArticleResponse.model_validate(row.data) if row else None
 

@@ -28,6 +28,7 @@ def transcribe_pages(llm: LLM, role: Role, images: dict[int, bytes]) -> dict[int
     numbers = sorted(images)
 
     def read(n: int) -> str:
+        """Transcribe one page image. A failed page returns "" and is later reported as unreadable."""
         try:
             return llm.read_image(prompt=prompts.OCR_PROMPT, image=images[n], media_type="image/png", step=f"ocr_{role}").strip()
         except ProviderError:

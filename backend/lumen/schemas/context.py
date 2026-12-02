@@ -71,6 +71,7 @@ class ContextSummary(BaseModel):
 
     @classmethod
     def of(cls, ctx: Context, articles: int = 0) -> "ContextSummary":
+        """The short version for the pair cards."""
         return cls(
             context_id=ctx.context_id,
             created_at=ctx.created_at,
