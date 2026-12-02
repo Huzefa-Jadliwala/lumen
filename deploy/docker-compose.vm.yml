@@ -1,0 +1,25 @@
+# Added on top of docker-compose.yml on the demo VM only (deploy/deploy.sh):
+#   docker compose -f docker-compose.yml -f docker-compose.vm.yml up -d
+# Caddy is the only public entry (80/443, HTTPS + login); the web container is no longer published.
+services:
+  web:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2.8.4-alpine   # keep in sync with CADDY_IMAGE in deploy/common.sh
+    restart: unless-stopped
+    env_file: caddy.env         # LUMEN_DOMAIN, LUMEN_USER, LUMEN_PASSWORD_HASH (deploy/set-password.sh)
+    ports:
+      - "80:80"                 # Let's Encrypt check + redirect to HTTPS
+      - "443:443"
+      - "443:443/udp"           # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # certificates: kept, so a restart does not ask Let's Encrypt again
+      - caddy-config:/config
+    depends_on:
+      - web
+
+volumes:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/* Dark mode follows the `dark` class on <html>, set by providers/ThemeProvider.tsx. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Brand colour and fonts taken from ml6.eu. Components use only these
+   names (bg-panel, text-ink, border-line ...), so light and dark need no extra classes. */
+:root {
+  --bg: oklch(0.973 0 89.9);
+  --panel: oklch(1 0 0);
+  --ink: oklch(0.2 0 0);
+  --muted: oklch(0.52 0 0);
+  --line: oklch(0.91 0 0);
+  --hover: oklch(0.95 0 0);
+  --brand: oklch(0.663 0.227 35.97);
+  --brand-soft: oklch(0.663 0.227 35.97 / 0.1);
+  --ok: oklch(0.6 0.15 155);
+  --warn: oklch(0.7 0.15 70);
+  --bad: oklch(0.58 0.2 27);
+  /* The receiver company (the sender uses the brand colour). */
+  --receiver: oklch(0.56 0.14 250);
+  --receiver-soft: oklch(0.56 0.14 250 / 0.1);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: oklch(0.17 0 0);
+  --panel: oklch(0.21 0 0);
+  --ink: oklch(0.95 0 0);
+  --muted: oklch(0.68 0 0);
+  --line: oklch(0.3 0 0);
+  --hover: oklch(0.27 0 0);
+  --brand: oklch(0.7 0.2 36);
+  --brand-soft: oklch(0.7 0.2 36 / 0.15);
+  --ok: oklch(0.72 0.15 155);
+  --warn: oklch(0.78 0.14 75);
+  --bad: oklch(0.7 0.18 25);
+  --receiver: oklch(0.74 0.12 245);
+  --receiver-soft: oklch(0.74 0.12 245 / 0.15);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-receiver: var(--receiver);
+  --color-receiver-soft: var(--receiver-soft);
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-bg font-sans text-ink antialiased; }
+
+/* Cards that appear one after the other (stagger with animation-delay). */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-rise {
+  animation: rise 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise { animation: none; }
+}
+
+/* The highlighted quote in the PDF viewer: pulses twice so the eye finds it. */
+@keyframes flash {
+  0%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0.35; }
+}
+@utility animate-flash {
+  animation: flash 1.2s ease-in-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-flash { animation: none; }
+}

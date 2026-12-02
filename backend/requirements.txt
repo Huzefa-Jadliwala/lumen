@@ -1,0 +1,13 @@
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-multipart==0.0.34
+pypdf==7.1.1
+pypdfium2==5.15.2
+openai==3.57.0  # its APIError is the base of LiteLLM's errors (core/errors.py); no OpenAI SDK adapter
+litellm==1.109.1
+tenacity==9.2.1  # needed by LiteLLM for retries (num_retries), not installed by LiteLLM itself
+reportlab==5.1.0
+sqlalchemy==2.1.9
+alembic==1.20.1

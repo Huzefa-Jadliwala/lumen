@@ -1,0 +1,13 @@
+# Caddy on the demo VM: HTTPS for the domain (certificate from Let's Encrypt, renewed automatically),
+# one login for the whole app (Lumen has no users), then everything goes to the web container (nginx → api).
+# The values come from ~/lumen/caddy.env on the VM, written by deploy/set-password.sh.
+
+{$LUMEN_DOMAIN} {
+	encode gzip
+
+	basic_auth {
+		{$LUMEN_USER} {$LUMEN_PASSWORD_HASH}
+	}
+
+	reverse_proxy web:80
+}

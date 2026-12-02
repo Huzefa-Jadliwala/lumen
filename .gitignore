@@ -1,0 +1,26 @@
+# secrets
+.env
+backend/.env
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# local SQLite database (STORAGE=sqlite)
+backend/data/
+
+# node
+frontend/node_modules/
+frontend/dist/
+
+# sample inputs (not ours to publish)
+samples/*.pdf
+
+# private working notes and local editor/assistant settings
+CLAUDE.md
+docs/HANDOFF.md
+.claude/
+.vscode/
+docs/proposals/

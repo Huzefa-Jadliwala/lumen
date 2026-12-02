@@ -1,0 +1,126 @@
+import { box, decision, edge, type Diagram } from '../canvas/types'
+
+// POST /api/contexts: what happens to one uploaded PDF, top to bottom. Runs once per PDF pair.
+const X = 300 // main column
+const D = X + 45 // a 120 px diamond centred on a 210 px box
+
+export const readFlowDiagram: Diagram = {
+  id: 'read',
+  label: 'Flow: read PDFs',
+  nodes: [
+    box('upload', X, 0, { kind: 'ui', title: 'Sender + receiver PDF uploaded', sub: 'POST /api/contexts', files: ['api/routes/contexts.py'] }),
+    box('validate', X, 110, {
+      kind: 'code',
+      title: 'Validate',
+      sub: 'real PDF · ≤ 15 MB · ≤ 60 pages',
+      detail: 'Checked before any AI call, so a bad file costs no tokens. Too many scanned pages is refused here too.',
+      files: ['services/contexts.py', 'documents/reader.py'],
+    }),
+    box('text', X, 220, { kind: 'code', title: 'Read the text layer, page by page', sub: 'pypdf · cleaned', files: ['documents/reader.py'] }),
+    decision(
+      'known',
+      D,
+      320,
+      'Same file read before?',
+      'SHA-256 of the file’s bytes, in the same role (sender or receiver). Checked in code, no AI call.',
+    ),
+    box('reuse', X - 460, 345, {
+      kind: 'ok',
+      title: 'Reuse its saved text + facts',
+      sub: 'no AI call · same facts every time',
+      detail: 'The document and its facts are linked to the new pair, not copied. If both PDFs were read before as this same pair, that saved pair opens as it is: no AI call at all.',
+      files: ['services/contexts.py', 'db/repositories/contexts.py'],
+    }),
+    decision('hasText', D, 470, 'Page has text?', 'Fewer than 20 characters counts as a scanned page.'),
+
+    box('render', X + 360, 495, { kind: 'code', title: 'Render page as image', sub: 'pypdfium2 · PNG · 144 dpi', files: ['documents/reader.py'] }),
+    box('ocr', X + 360, 610, {
+      kind: 'ai',
+      title: 'OCR with Gemini',
+      sub: '45 s timeout · 1 retry',
+      detail: 'Text first, then facts: the quote check needs text, so facts from scanned pages are checked in code too.',
+      files: ['pipeline/ocr.py'],
+    }),
+    decision('ocrOk', X + 405, 710, 'Text read?'),
+    box('unreadable', X + 640, 740, {
+      kind: 'warn',
+      title: 'Report page as unreadable',
+      sub: 'shown in the UI · never hidden',
+      detail: 'The upload goes on without this page: it is left out of the facts. If no page of a PDF can be read at all, the upload is refused.',
+      files: ['services/contexts.py'],
+    }),
+
+    decision('fits', D, 850, '≤ 6,000 tokens?', 'Estimated at about 4 characters per token.'),
+    box('one', X - 200, 1030, { kind: 'code', title: 'Whole document = 1 chunk', sub: 'the demo PDFs (1–2 pages)', files: ['documents/chunker.py'] }),
+    box('split', X + 220, 1030, {
+      kind: 'code',
+      title: 'Split into page chunks',
+      sub: 'page-aligned · 1 page overlap',
+      detail: 'Not for search: one call cannot return hundreds of facts, and long inputs make models skip the middle.',
+      files: ['documents/chunker.py'],
+    }),
+    box('extract', X, 1160, {
+      kind: 'ai',
+      title: 'Extract facts with Gemini',
+      sub: 'per chunk · in parallel (≤ 3)',
+      detail: 'Each fact: a short statement + an exact quote + the page. Structured Outputs (JSON schema).',
+      files: ['pipeline/facts.py', 'pipeline/prompts.py'],
+    }),
+    box('quote', X, 1270, {
+      kind: 'code',
+      title: 'Quote check',
+      sub: "drop facts whose quote isn't in the text",
+      files: ['pipeline/quality.py'],
+    }),
+    box('merge', X, 1380, {
+      kind: 'code',
+      title: 'Merge duplicates',
+      sub: 'same statement or (partial) quote · S1… / R1…',
+      detail: 'Duplicates come from the overlap page and from facts a PDF repeats. One quote inside the other (whole words, ≥ 4) also counts; the longest quote stays. "140" is never merged with "14".',
+      files: ['pipeline/merge.py'],
+    }),
+    box('files', X, 1490, {
+      kind: 'data',
+      title: 'Keep original PDF + thumbnail',
+      sub: 'file store · for "Open PDF" and the preview',
+      files: ['services/contexts.py', 'files/'],
+    }),
+    box('ideas', X, 1600, {
+      kind: 'ai',
+      title: 'Suggest 4 article ideas',
+      sub: 'only ideas citing real S and R facts are kept',
+      detail: 'If this call fails, the facts are still saved; step 3 offers "Get ideas".',
+      files: ['pipeline/ideas.py'],
+    }),
+    box('save', X, 1710, {
+      kind: 'data',
+      title: 'Save documents + facts + context + ideas',
+      sub: 'one transaction · then step 2 opens',
+      files: ['db/repositories/contexts.py', 'db/repositories/ideas.py'],
+    }),
+  ],
+  edges: [
+    edge('upload', 'validate', { from: 'b', to: 't' }),
+    edge('validate', 'text', { from: 'b', to: 't' }),
+    edge('text', 'known', { from: 'b', to: 't' }),
+    edge('known', 'reuse', { from: 'l', to: 'r', label: 'yes' }),
+    edge('known', 'hasText', { from: 'b', to: 't', label: 'no' }),
+    edge('reuse', 'ideas', { from: 'b', to: 'l', label: 'a new pair' }),
+    edge('hasText', 'render', { from: 'r', to: 'l', label: 'no (scan)' }),
+    edge('render', 'ocr', { from: 'b', to: 't' }),
+    edge('ocr', 'ocrOk', { from: 'b', to: 't' }),
+    edge('ocrOk', 'unreadable', { from: 'r', to: 'l', label: 'no' }),
+    edge('ocrOk', 'fits', { from: 'b', to: 't', label: 'yes' }),
+    edge('unreadable', 'fits', { from: 'b', to: 't' }),
+    edge('hasText', 'fits', { from: 'b', to: 't', label: 'yes' }),
+    edge('fits', 'one', { from: 'l', to: 't', label: 'yes' }),
+    edge('fits', 'split', { from: 'r', to: 't', label: 'no' }),
+    edge('one', 'extract', { from: 'b', to: 'l' }),
+    edge('split', 'extract', { from: 'b', to: 'r' }),
+    edge('extract', 'quote', { from: 'b', to: 't' }),
+    edge('quote', 'merge', { from: 'b', to: 't' }),
+    edge('merge', 'files', { from: 'b', to: 't' }),
+    edge('files', 'ideas', { from: 'b', to: 't' }),
+    edge('ideas', 'save', { from: 'b', to: 't' }),
+  ],
+}

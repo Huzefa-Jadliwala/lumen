@@ -1,0 +1,30 @@
+# The whole app in one command:  docker compose up --build  ->  http://localhost:8080 (or $LUMEN_PORT)
+# On the demo VM the images are built on the laptop and copied over: deploy/deploy.sh (docs/deployment.md).
+services:
+  api:
+    build: ./backend
+    image: lumen-api:latest   # name used by deploy/deploy.sh to copy the image to the VM
+    restart: unless-stopped   # comes back after a crash or a VM restart
+    env_file: .env
+    environment:
+      SAMPLE_SENDER_PDF: /srv/samples/sender-ml6.pdf
+      SAMPLE_RECEIVER_PDF: /srv/samples/receiver-dhl.pdf
+    volumes:
+      - lumen-data:/srv/data   # SQLite database, survives docker compose down/up
+      - ./samples:/srv/samples:ro   # "Try with sample PDFs"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      retries: 3
+  web:
+    build: ./frontend
+    image: lumen-web:latest
+    restart: unless-stopped
+    ports:
+      - "${LUMEN_PORT:-8080}:80"   # another port if 8080 is taken: LUMEN_PORT=8081 docker compose up
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  lumen-data:
